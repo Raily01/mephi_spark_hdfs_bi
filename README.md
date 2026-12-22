@@ -1,18 +1,14 @@
 # финальный проект citybikes
 
-я собрала данные о сетях велопроката и их станциях в одну витрину, чтобы сравнить города и сети по количеству станций и посмотреть, где есть велосипеды и как за них можно платить
+я взяла данные citybikes и сделала дашборд, на котором можно сравнить города и сети по числу станций и посмотреть, сколько велосипедов свободно и где принимают оплату картой или телефоном
 
-у меня не было доступа к учебному airflow и отдельной базе postgresql для этого проекта, поэтому я развернула их у себя через docker compose
-
-hdfs и clickhouse я тоже подняла у себя в docker, в hdfs сохранила витрину, а из clickhouse metabase берёт данные для дашборда
-
-metabase я тоже развернула локально, поэтому ниже приложила скрины дашборда из интерфейса
+доступа к учебным airflow, postgresql и metabase у меня не было, поэтому я подняла их у себя через docker compose, вместе с hdfs для хранения parquet и clickhouse для дашборда
 
 ## как я сделала проект
 
 1) сначала я подняла airflow, postgresql, hdfs, clickhouse и metabase через [compose.yaml](compose.yaml)
-2) в [Dockerfile](Dockerfile) я настроила образ airflow с java, pyspark и драйвером для postgresql, а в [hadoop/Dockerfile](hadoop/Dockerfile) собрала образ для hdfs, его настройки лежат в папке [hadoop](hadoop), а для clickhouse я взяла готовый образ
-3) в [dags/citybikes.py](dags/citybikes.py) я задала порядок трёх задач, а код загрузки и обработки вынесла в [pipeline.py](pipeline.py)
+2) образ airflow я собрала из [Dockerfile](Dockerfile), туда добавила java, pyspark и драйвер для postgresql, dockerfile и настройки hdfs лежат в папке [hadoop](hadoop), для clickhouse я взяла готовый образ
+3) в [dags/citybikes.py](dags/citybikes.py) я указала, в каком порядке запускать задачи, сами задачи написала в [pipeline.py](pipeline.py)
 4) в задаче `load_postgres` я взяла json из папки [data](data) и сохранила сети и станции в таблицы `raily_networks` и `raily_stations`, которые связала по `network_id`
 5) в задаче `build_mart` я объединила таблицы в spark, разобрала вложенные поля, привела даты к utc и записала витрину в parquet по пути `hdfs://hdfs:8020/raily/dm`
 6) в задаче `load_clickhouse` я прочитала parquet из hdfs и загрузила витрину в таблицу `citybikes.bike_stations`
@@ -42,7 +38,7 @@ python, airflow, docker compose, postgresql, spark, hadoop hdfs, clickhouse, met
 
 ## как запустить у себя
 
-понадобятся git и запущенный docker с командой `docker compose`
+понадобятся git и docker compose
 
 скачать репозиторий и перейти в его папку
 
@@ -51,7 +47,7 @@ git clone https://github.com/Raily01/mephi_spark_hdfs_bi.git
 cd mephi_spark_hdfs_bi
 ```
 
-поднять airflow, postgresql, hdfs, clickhouse и metabase из [compose.yaml](compose.yaml) и дождаться готовности, при первом запуске сборка может занять несколько минут
+поднять пять сервисов из [compose.yaml](compose.yaml), при первом запуске подождать, пока соберутся образы
 
 ```bash
 docker compose up --build -d --wait
@@ -64,15 +60,15 @@ docker compose exec airflow airflow dags test citybikes
 docker compose exec airflow python /opt/airflow/project/dashboard.py
 ```
 
-открыть [dag citybikes](http://127.0.0.1:8086/dags/citybikes/grid), войти как `admin` и посмотреть результат запуска
-
 посмотреть пароль локального airflow
 
 ```bash
 docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt
 ```
 
-открыть адрес дашборда из вывода `dashboard.py` и войти в metabase, используя `citybikes@example.com` и `CityBikes-local-2026`
+открыть [dag citybikes](http://127.0.0.1:8086/dags/citybikes/grid), войти как `admin` и посмотреть результат запуска
+
+открыть ссылку на дашборд, которую выведет `dashboard.py` и войти в metabase с логином `citybikes@example.com` и паролем `CityBikes-local-2026`
 
 после работы остановить сервисы командой `docker compose stop`
 
@@ -80,9 +76,9 @@ docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt
 
 я загрузила 781 сеть и 56 738 уникальных станций
 
-для 45,3% сетей в исходных файлах не было списка станций, поэтому я оставила эти сети в витрине и вывела их долю отдельно
+у 45,3% сетей в файлах курса не было списка станций, я оставила эти сети в витрине и показала их долю на дашборде
 
-больше всего станций в снимке у hello cycling tokyo, всего 3 163
+в этих данных больше всего станций у hello cycling tokyo, 3 163
 
 ## скрины
 
@@ -90,7 +86,7 @@ docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt
 
 ![запуск dag citybikes](docs/screenshots/airflow.png)
 
-на дашборде metabase видно число сетей и станций, долю сетей без данных о станциях и другие показатели
+дашборд в metabase
 
 ![дашборд citybikes](docs/screenshots/metabase.png)
 
@@ -99,5 +95,3 @@ docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt
 ## данные
 
 я использовала файлы курса [networks.json](https://disk.yandex.ru/d/uUs-x3NrkgQixg) и [stations_output](https://disk.yandex.ru/d/ON1QuYSYOwP_Xg)
-
-показатели на дашборде относятся к этому снимку данных
