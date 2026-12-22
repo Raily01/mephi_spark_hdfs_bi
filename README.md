@@ -42,37 +42,37 @@ python, airflow, docker compose, postgresql, spark, hadoop hdfs, clickhouse, met
 
 понадобятся git и запущенный docker с командой `docker compose`
 
-скачай репозиторий и перейди в его папку
+скачать репозиторий и перейти в его папку
 
 ```bash
 git clone https://github.com/Raily01/mephi_spark_hdfs_bi.git
 cd mephi_spark_hdfs_bi
 ```
 
-подними сервисы и дождись готовности, при первом запуске сборка может занять несколько минут
+поднять сервисы и дождаться готовности, при первом запуске сборка может занять несколько минут
 
 ```bash
 docker compose up --build -d --wait
 ```
 
-выполни все три задачи и затем создай дашборд
+выполнить все три задачи и создать дашборд
 
 ```bash
 docker compose exec airflow airflow dags test citybikes
 docker compose exec airflow python /opt/airflow/project/dashboard.py
 ```
 
-чтобы посмотреть результат запуска, открой [dag citybikes](http://127.0.0.1:8086/dags/citybikes/grid) и войди как `admin`
+открыть [dag citybikes](http://127.0.0.1:8086/dags/citybikes/grid), войти как `admin` и посмотреть результат запуска
 
-пароль локального airflow можно посмотреть так
+посмотреть пароль локального airflow
 
 ```bash
 docker compose exec airflow cat /opt/airflow/standalone_admin_password.txt
 ```
 
-адрес дашборда выведет `dashboard.py`, для входа в локальный metabase используй `citybikes@example.com` и `CityBikes-local-2026`
+открыть адрес дашборда из вывода `dashboard.py` и войти в metabase, используя `citybikes@example.com` и `CityBikes-local-2026`
 
-когда закончишь, сервисы можно остановить командой `docker compose stop`
+после работы остановить сервисы командой `docker compose stop`
 
 ## что получилось
 
