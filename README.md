@@ -16,6 +16,13 @@ metabase я тоже развернула локально, поэтому ни�
 6) в задаче `load_clickhouse` я прочитала parquet из hdfs и загрузила витрину в таблицу `citybikes.bike_stations`
 7) через [dashboard.py](dashboard.py) я подключила clickhouse к metabase и собрала дашборд из шести карточек
 
+## hdfs и clickhouse
+
+я подняла hdfs и clickhouse локально через [compose.yaml](compose.yaml), каждый в своём контейнере
+
+- **hdfs** я использовала как хранилище для файлов витрины, spark записывает туда parquet в каталог `/raily/dm`, а настройки hdfs лежат в папке [hadoop](hadoop)
+- **clickhouse** я использовала как базу для запросов дашборда, задача `load_clickhouse` читает parquet из hdfs и загружает данные в `citybikes.bike_stations`, откуда их берёт metabase
+
 ## архитектура
 
 ```mermaid
