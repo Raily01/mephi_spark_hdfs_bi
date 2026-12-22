@@ -4,24 +4,19 @@
 
 у меня не было доступа к учебному airflow и отдельной базе postgresql для этого проекта, поэтому я развернула их у себя через docker compose
 
+hdfs и clickhouse я тоже подняла у себя в docker, в hdfs сохранила витрину, а из clickhouse metabase берёт данные для дашборда
+
 metabase я тоже развернула локально, поэтому ниже приложила скрины дашборда из интерфейса
 
 ## как я сделала проект
 
 1) сначала я подняла airflow, postgresql, hdfs, clickhouse и metabase через [compose.yaml](compose.yaml)
-2) в [Dockerfile](Dockerfile) я настроила образ airflow с java, pyspark и драйвером для postgresql, а в [hadoop/Dockerfile](hadoop/Dockerfile) собрала образ для hdfs
+2) в [Dockerfile](Dockerfile) я настроила образ airflow с java, pyspark и драйвером для postgresql, а в [hadoop/Dockerfile](hadoop/Dockerfile) собрала образ для hdfs, его настройки лежат в папке [hadoop](hadoop), а для clickhouse я взяла готовый образ
 3) в [dags/citybikes.py](dags/citybikes.py) я задала порядок трёх задач, а код загрузки и обработки вынесла в [pipeline.py](pipeline.py)
 4) в задаче `load_postgres` я взяла json из папки [data](data) и сохранила сети и станции в таблицы `raily_networks` и `raily_stations`, которые связала по `network_id`
 5) в задаче `build_mart` я объединила таблицы в spark, разобрала вложенные поля, привела даты к utc и записала витрину в parquet по пути `hdfs://hdfs:8020/raily/dm`
 6) в задаче `load_clickhouse` я прочитала parquet из hdfs и загрузила витрину в таблицу `citybikes.bike_stations`
 7) через [dashboard.py](dashboard.py) я подключила clickhouse к metabase и собрала дашборд из шести карточек
-
-## hdfs и clickhouse
-
-я подняла hdfs и clickhouse локально через [compose.yaml](compose.yaml), каждый в своём контейнере
-
-- **hdfs** я использовала как хранилище для файлов витрины, spark записывает туда parquet в каталог `/raily/dm`, а настройки hdfs лежат в папке [hadoop](hadoop)
-- **clickhouse** я использовала как базу для запросов дашборда, задача `load_clickhouse` читает parquet из hdfs и загружает данные в `citybikes.bike_stations`, откуда их берёт metabase
 
 ## архитектура
 
@@ -56,13 +51,13 @@ git clone https://github.com/Raily01/mephi_spark_hdfs_bi.git
 cd mephi_spark_hdfs_bi
 ```
 
-поднять сервисы и дождаться готовности, при первом запуске сборка может занять несколько минут
+поднять airflow, postgresql, hdfs, clickhouse и metabase из [compose.yaml](compose.yaml) и дождаться готовности, при первом запуске сборка может занять несколько минут
 
 ```bash
 docker compose up --build -d --wait
 ```
 
-выполнить все три задачи и создать дашборд
+запустить dag, чтобы сохранить витрину в hdfs и загрузить её в clickhouse, затем создать дашборд в metabase
 
 ```bash
 docker compose exec airflow airflow dags test citybikes
